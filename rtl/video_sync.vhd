@@ -15,6 +15,10 @@ entity video_sync is
 port(
 	clk32 : in std_logic;
 	pause : in std_logic;
+	-- Centrado CRT: desplazamiento del sincronismo de salida.
+	-- hoff en dots (-24..+24, pasos de 2), voff en líneas (-16..+16).
+	hoff  : in signed(5 downto 0);
+	voff  : in signed(5 downto 0);
 	hsync : in std_logic;
 	vsync : in std_logic;
 	ntsc  : in std_logic;
@@ -28,6 +32,22 @@ end;
 
 architecture struct of video_sync is
 
+	-- Suma un offset a un umbral con wrap módulo el total (dots por
+	-- línea o líneas por frame). El offset máximo es 24, así que una
+	-- sola corrección basta para volver al rango 0..total-1.
+	function wrap(umbral : integer; offset : integer; total : integer)
+		return integer is
+		variable r : integer;
+	begin
+		r := umbral + offset;
+		if r >= total then
+			r := r - total;
+		elsif r < 0 then
+			r := r + total;
+		end if;
+		return r;
+	end function;
+
 	signal clk_cnt : std_logic_vector(1 downto 0);
 	signal vsync_r : std_logic;
 	signal hsync_r : std_logic;
@@ -37,6 +57,11 @@ begin
 
 process(clk32)
 	variable  dot_count : integer range 0 to 1023 := 0;
+	-- Offsets de centrado latcheados: solo cambian al empezar un frame
+	-- nuevo, para que ajustar desde el OSD no desincronice la imagen
+	-- a mitad de frame.
+	variable  hoff_r : integer range -32 to 31 := 0;
+	variable  voff_r : integer range -32 to 31 := 0;
 	variable line_count : integer range 0 to 511 := 0;
 	variable line_reset : std_logic := '0';
 	begin
@@ -68,17 +93,21 @@ process(clk32)
 
 			if vsync_r = '0' and vsync = '1' then
 				line_reset := '1';
+				-- Nuevo frame: se toman los offsets del OSD.
+				hoff_r := to_integer(hoff);
+				voff_r := to_integer(voff);
 			end if;
 			
 			if ntsc = '1' then
-				if dot_count     = 054 then hsync_out <= '0'; end if;
-				if dot_count     = 016 then hsync_out <= '1';
-					if line_count = 000 then vsync_out <= '1'; end if;
-					if line_count = 004 then vsync_out <= '0'; end if;
+				-- NTSC (520 dots/línea, 263 líneas): umbrales + offset.
+				if dot_count     = wrap(054, hoff_r, 520) then hsync_out <= '0'; end if;
+				if dot_count     = wrap(016, hoff_r, 520) then hsync_out <= '1';
+					if line_count = wrap(000, voff_r, 263) then vsync_out <= '1'; end if;
+					if line_count = wrap(004, voff_r, 263) then vsync_out <= '0'; end if;
 				end if;
 
-				if line_count = 000 then vblank <= '1'; end if;
-				if line_count = 013 then vblank <= '0'; end if;
+				if line_count = wrap(000, voff_r, 263) then vblank <= '1'; end if;
+				if line_count = wrap(013, voff_r, 263) then vblank <= '0'; end if;
 
 				if wide = '0' then
 					if dot_count  = 516 then hblank <= '1'; end if;
@@ -88,14 +117,15 @@ process(clk32)
 					if dot_count  = 132 then hblank <= '0'; end if;
 				end if;
 			else
-				if dot_count     = 048 then hsync_out <= '0'; end if;
-				if dot_count     = 010 then hsync_out <= '1';
-					if line_count = 307 then vsync_out <= '1'; end if;
-					if line_count = 311 then vsync_out <= '0'; end if;
+				-- PAL (504 dots/línea, 312 líneas): umbrales + offset.
+				if dot_count     = wrap(048, hoff_r, 504) then hsync_out <= '0'; end if;
+				if dot_count     = wrap(010, hoff_r, 504) then hsync_out <= '1';
+					if line_count = wrap(307, voff_r, 312) then vsync_out <= '1'; end if;
+					if line_count = wrap(311, voff_r, 312) then vsync_out <= '0'; end if;
 				end if;
 
-				if line_count = 298 then vblank <= '1'; end if;
-				if line_count = 028 then vblank <= '0'; end if;
+				if line_count = wrap(298, voff_r, 312) then vblank <= '1'; end if;
+				if line_count = wrap(028, voff_r, 312) then vblank <= '0'; end if;
 
 				if wide = '0' then
 					if dot_count  = 489 then hblank <= '1'; end if;
@@ -110,4 +140,4 @@ process(clk32)
 	end if;
 end process;
 
-end architecture;
+end architecture;
