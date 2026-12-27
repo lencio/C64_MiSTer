@@ -132,4 +132,7 @@ fork.
   core es suyo; este fork solo añade el centrado CRT descrito arriba.
 - Licencia: la del proyecto original, **GNU GPL v2 o posterior** (ver las
   cabeceras de los ficheros fuente).
-- Centrado CRT: **LencioAsimov**.
+- Centrado CRT y documentación de este fork: **LencioAsimov**,
+  con la ayuda de **Muse** (asistente personal de Meta), que
+  implementó el centrado y preparó la release. El core sigue
+  siendo obra de sus autores originales, citados arriba.
