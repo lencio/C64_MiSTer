@@ -84,7 +84,11 @@ Cambios, en solo dos ficheros:
 
 ## Instalación
 
-1. Compila el core (abajo) o consigue un `.rbf` compilado de este fork.
+1. Descarga el `.rbf` ya compilado desde las
+   [releases de este fork](https://github.com/lencio/C64_MiSTer/releases)
+   (`C64-centrado-crt-20261227.rbf`, 3.976.212 bytes, sha256
+   `340aa31876609a05b2c49bc5111d002c87bf303cd471146d0ee64c3f547e7822`),
+   o compila el core tú mismo (abajo).
 2. Copia el `.rbf` a la raíz de la tarjeta SD del MiSTer. Si quieres
    conservar el core oficial al lado, dale un nombre distinto, por
    ejemplo `C64-CRT.rbf`, y selecciónalo desde el menú principal.
