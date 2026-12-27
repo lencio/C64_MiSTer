@@ -89,6 +89,10 @@ localparam CONF_STR = {
 	"h3R[23],Tape Unload;",
 	"-;",
 
+	"P4,CRT Centering;",
+	"P4O[103:99],H Position,0,+2,+4,+6,+8,+10,+12,+14,+16,+18,+20,+22,+24,-24,-22,-20,-18,-16,-14,-12,-10,-8,-6,-4,-2;",
+	"P4O[109:104],V Position,0,+1,+2,+3,+4,+5,+6,+7,+8,+9,+10,+11,+12,+13,+14,+15,+16,-16,-15,-14,-13,-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1;",
+
 	"P1,Audio & Video;", 
  	"P1O[2],Video Standard,PAL,NTSC;",
 	"P1O[35:34],VIC-II,656x,856x,Early 856x;",
@@ -1208,9 +1212,25 @@ wire vblank;
 wire hsync_out;
 wire vsync_out;
 
+// --- Centrado CRT --------------------------------------------------
+// Decodifica las opciones del submenú "CRT Centering" a offsets con
+// signo que desplazan el sincronismo de salida en video_sync, para
+// centrar la imagen en un CRT sin controles de posición (RGB SCART
+// 15 kHz). Horizontal: índice 0..12 -> 0,+2,.., +24 dots;
+// 13..24 -> -24,..,-2 dots. Vertical: índice 0..16 -> 0..+16 líneas;
+// 17..32 -> -16..-1 líneas.
+wire signed [5:0] crt_hoff = (status[103:99] <= 12)
+	? $signed({1'b0, status[103:99]}) * 2
+	: ($signed({1'b0, status[103:99]}) - 25) * 2;
+wire signed [5:0] crt_voff = (status[109:104] <= 16)
+	? $signed({1'b0, status[109:104]})
+	: $signed({1'b0, status[109:104]}) - 33;
+
 video_sync sync
 (
 	.clk32(clk_sys),
+	.hoff(crt_hoff),
+	.voff(crt_voff),
 	.pause(c64_pause),
 	.hsync(hsync),
 	.vsync(vsync),
